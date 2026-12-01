@@ -78,6 +78,7 @@ jobs:
           rsync -avm --prune-empty-dirs \
             --exclude="*.json" \
             --exclude="*.jsonl" \
+            --exclude="/Global/data/kilambi_bonds.csv" \
             --include="*/" \
             --exclude="*listings*.csv" \
             --exclude="*listings*.CSV" \
@@ -106,6 +107,7 @@ jobs:
           commit = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
           tracked = subprocess.check_output(["git", "-C", str(source), "ls-tree", "-r", "--name-only", "-z", "HEAD"]).decode().split("\0")
           expected = {p for p in tracked if p.lower().endswith(".csv") and "listings" not in Path(p).name.lower()}
+          expected.discard("Global/data/kilambi_bonds.csv")
           actual = {str(p.relative_to(archive)) for p in archive.rglob("*") if p.is_file() and p.suffix.lower() == ".csv" and ".git" not in p.relative_to(archive).parts}
           if not expected or expected != actual:
               raise SystemExit("CSV paths differ; publication blocked")
