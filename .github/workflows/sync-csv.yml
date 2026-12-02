@@ -9,6 +9,10 @@ on:
         description: "來源 snapshot 的完整 commit SHA；留空用 main"
         type: string
         default: ""
+      jgb_recovery:
+        description: "Optional pinned JGB recovery receipt (JSON)"
+        type: string
+        default: ""
       orchestration_id:
         description: "總控唯一批次識別碼；手動執行可留空"
         type: string
@@ -67,6 +71,32 @@ jobs:
           persist-credentials: false
           path: source
           fetch-depth: 1
+
+      - name: Validate JGB recovery inputs
+        if: ${{ inputs.jgb_recovery != '' }}
+        env:
+          RECEIPT: ${{ inputs.jgb_recovery }}
+          BASE_SHA: ${{ inputs.source_ref }}
+          BATCH_KEY: ${{ inputs.orchestration_id }}
+        run: python3 archive/.github/scripts/recover_jgb.py validate
+
+      - name: Read the exact repaired JGB revision
+        if: ${{ inputs.jgb_recovery != '' }}
+        uses: actions/checkout@v7
+        with:
+          repository: financeworker86/financial-data-pipeline
+          ref: ${{ fromJSON(inputs.jgb_recovery).repair }}
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          persist-credentials: false
+          path: repaired
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /Global/data/jgb_yield.csv
+
+      - name: Reconstruct the original batch with its verified JGB dates
+        if: ${{ inputs.jgb_recovery != '' }}
+        env:
+          RECEIPT: ${{ inputs.jgb_recovery }}
+        run: python3 archive/.github/scripts/recover_jgb.py assemble
 
       - name: Synchronize CSV files except listings
         shell: bash
@@ -127,7 +157,17 @@ jobs:
           print(f"Verified {len(expected)} CSV paths and SHA-256 hashes from {commit}")
           PYCODE
 
+      - name: Publish verified recovery snapshot
+        if: ${{ inputs.jgb_recovery != '' && !fromJSON(inputs.jgb_recovery).verify_only }}
+        env:
+          RECEIPT: ${{ inputs.jgb_recovery }}
+          BASE_SHA: ${{ inputs.source_ref }}
+          BATCH_KEY: ${{ inputs.orchestration_id }}
+          GH_TOKEN: ${{ secrets.SOURCE_REPO_TOKEN }}
+        run: python3 archive/.github/scripts/recover_jgb.py publish
+
       - name: Commit and push changes
+        if: ${{ inputs.jgb_recovery == '' }}
         working-directory: archive
         shell: bash
         run: |
