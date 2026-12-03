@@ -23,7 +23,7 @@ permissions:
 
 concurrency:
   group: sync-all-csv
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   sync:
@@ -60,6 +60,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           path: archive
+          ref: main
           fetch-depth: 1
 
       - name: Checkout private source repository
@@ -169,6 +170,8 @@ jobs:
       - name: Commit and push changes
         if: ${{ inputs.jgb_recovery == '' }}
         working-directory: archive
+        env:
+          GH_TOKEN: ${{ secrets.SOURCE_REPO_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
@@ -184,4 +187,16 @@ jobs:
           git commit -m "sync: update CSV archive ($(date -u +%Y-%m-%d))" \
             -m "Source-Repository: financeworker86/financial-data-pipeline" \
             -m "Source-Commit: $SOURCE_SNAPSHOT"
-          git push origin main
+          current=$(gh api repos/financeworker86/financial-data-pipeline/git/ref/heads/main --jq .object.sha)
+          if [ "$SOURCE_SNAPSHOT" = "$current" ]; then
+            git push origin HEAD:refs/heads/main
+          else
+            ref="refs/heads/snapshots/$SOURCE_SNAPSHOT"
+            if [ -n "$(git ls-remote origin "$ref")" ]; then
+              git fetch --depth=1 origin "$ref"
+              git diff --exit-code HEAD FETCH_HEAD -- ':(icase)*.csv'
+            else
+              git push origin "HEAD:$ref"
+            fi
+            echo "Verified pinned archive at $ref; current source is $current" >> "$GITHUB_STEP_SUMMARY"
+          fi
