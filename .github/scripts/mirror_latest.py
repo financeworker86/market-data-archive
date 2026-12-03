@@ -11,8 +11,7 @@ ROOTS = ("data/", "Global/data/")
 
 def managed(path):
     return (path.startswith(ROOTS) and path.lower().endswith(".csv")
-            and "listings" not in PurePosixPath(path).name.lower()
-            and path != "Global/data/kilambi_bonds.csv")
+            and "listings" not in PurePosixPath(path).name.lower())
 
 
 def git(*args, data=None):

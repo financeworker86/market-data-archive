@@ -82,8 +82,7 @@ def csv_tree(repo, rev):
     files = {}
     for line in git(repo, "ls-tree", "-r", rev).splitlines():
         meta, path = line.split("\t", 1)
-        if (path.lower().endswith(".csv") and "listings" not in Path(path).name.lower()
-                and path != "Global/data/kilambi_bonds.csv"):
+        if path.lower().endswith(".csv") and "listings" not in Path(path).name.lower():
             files[path] = meta.split()[2]
     return files
 
@@ -98,7 +97,11 @@ def publish(proof):
     old = git(repo, "ls-remote", "origin", ref)
     if old:
         git(repo, "fetch", "--depth=1", "origin", ref)
-        if csv_tree(repo, "FETCH_HEAD") != csv_tree(repo, git(repo, "write-tree")):
+        expected = csv_tree(repo, git(repo, "write-tree"))
+        # This immutable snapshot was published before Kilambi joined the archive.
+        if git(repo, "rev-parse", "FETCH_HEAD") == "12f0c644e89efff6716a7a3bac4c55faa3af69d9":
+            expected.pop("Global/data/kilambi_bonds.csv", None)
+        if csv_tree(repo, "FETCH_HEAD") != expected:
             raise ValueError("Existing recovery snapshot has different CSV contents")
         print("Verified recovery ref:", ref, old.split()[0])
         return
