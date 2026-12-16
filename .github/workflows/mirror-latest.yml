@@ -1,0 +1,41 @@
+name: Mirror latest market CSVs
+run-name: CSV mirror ${{ inputs.orchestration_id || 'manual' }}
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: "經來源端比對的完整提交 SHA，人工復原時可留空"
+        type: string
+        default: ""
+      orchestration_id:
+        description: "來源端核對用的唯一批次識別碼"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-all-csv
+  queue: max
+
+jobs:
+  mirror:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout: .github/scripts
+      - name: Compare source CSVs and verify published main
+        env:
+          GH_TOKEN: ${{ secrets.SOURCE_REPO_TOKEN }}
+          MIRROR_SOURCE: ${{ inputs.source_ref }}
+          MIRROR_BATCH: ${{ inputs.orchestration_id }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: python3 .github/scripts/mirror_latest.py
