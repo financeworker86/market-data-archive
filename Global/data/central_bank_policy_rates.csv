@@ -80,6 +80,7 @@ TW,2022-09-23,rediscount_rate,1.625,,,CBC,https://www.cbc.gov.tw/public/data/Ope
 TW,2022-12-16,rediscount_rate,1.750,,,CBC,https://www.cbc.gov.tw/public/data/OpenData/%E7%B6%93%E7%A0%94%E8%99%95/EG28D01.csv
 TW,2023-03-24,rediscount_rate,1.875,,,CBC,https://www.cbc.gov.tw/public/data/OpenData/%E7%B6%93%E7%A0%94%E8%99%95/EG28D01.csv
 TW,2024-03-22,rediscount_rate,2.000,,,CBC,https://www.cbc.gov.tw/public/data/OpenData/%E7%B6%93%E7%A0%94%E8%99%95/EG28D01.csv
+TW,2026-12-18,rediscount_rate,2.125,,,CBC,https://www.cbc.gov.tw/tw/cp-459-197371-069c9-1.html
 US,2008-12-16,federal_funds_target_range,,0,0.25,Fed,https://www.federalreserve.gov/monetarypolicy/openmarket.htm
 US,2015-12-17,federal_funds_target_range,,0.25,0.50,Fed,https://www.federalreserve.gov/monetarypolicy/openmarket.htm
 US,2016-12-15,federal_funds_target_range,,0.50,0.75,Fed,https://www.federalreserve.gov/monetarypolicy/openmarket.htm
